@@ -74,7 +74,7 @@ function Notes() {
     }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const title = form.title.trim()
@@ -84,20 +84,33 @@ function Notes() {
       return
     }
 
-    const newNote = {
-      id: Date.now(),
-      title,
-      body,
+    try {
+      const res = await fetch(API_URL + '/notes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title, body }),
+      })
+
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+
+      const newNote = await res.json()
+
+      setNotes((previous) => [...previous, newNote])
+
+      setForm({
+        title: '',
+        body: '',
+      })
+
+      setError('')
+      titleRef.current.focus()
+    } catch (err) {
+      setError(err.message)
     }
-
-    setNotes((previous) => [...previous, newNote])
-
-    setForm({
-      title: '',
-      body: '',
-    })
-
-    titleRef.current.focus()
   }
 
   const handleDelete = useCallback((id) => {
@@ -123,6 +136,7 @@ function Notes() {
           <p className="mb-2 text-[13px] font-normal tracking-wide text-[#949494]">
             SEARCH
           </p>
+
           <input
             placeholder="Search by title"
             value={search}
@@ -135,6 +149,7 @@ function Notes() {
           <p className="text-[13px] font-normal tracking-wide text-[#949494]">
             NEW NOTE
           </p>
+
           <input
             ref={titleRef}
             name="title"
@@ -143,6 +158,7 @@ function Notes() {
             onChange={handleChange}
             className="h-[52px] w-full border border-[#e6e6e6] px-4 text-lg outline-none placeholder:text-black/40 placeholder:italic focus:border-[#cf7d7d]"
           />
+
           <textarea
             name="body"
             placeholder="Write your note"
@@ -150,6 +166,7 @@ function Notes() {
             onChange={handleChange}
             className="h-[120px] w-full resize-none py-3 border border-[#e6e6e6] px-4 text-lg outline-none placeholder:text-black/40 placeholder:italic focus:border-[#cf7d7d]"
           />
+
           <button
             type="submit"
             className="h-[50px] cursor-pointer bg-[#b83f45] text-[17px] font-normal text-white hover:bg-[#a33439]"
